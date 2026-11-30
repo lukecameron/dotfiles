@@ -8,8 +8,44 @@ fi
 
 # Keys this repo owns in ~/.claude/settings.json. Everything else in the file
 # is left to Claude Code and the tools that write it.
-printf '%s\n' "$input" | jq '
+# Auto mode: who Luke is and what is routine for his agent lanes. The
+# environment was first written by /auto-mode-setup from inside this repo, so
+# it named ~/dotfiles as the only trusted repo; this replaces it.
+automode='{
+	"environment": [
+		"### Org-wide",
+		"**Organization**: Slate (slateos.ai), a lending-software company. Luke works on its GitHub org `slate-technologies` and on his own GitHub account `lukecameron`.",
+		"**Cloud provider(s)**: None configured",
+		"**Repository visibility**: slate-technologies repositories are private. lukecameron/dotfiles may be public; treat other lukecameron repositories as possibly public unless a visibility check in the transcript shows otherwise.",
+		"**Internal sharing / snippet hosting**: None configured — treat public paste/gist services as outside the trust boundary",
+		"**Secrets management**: 1Password (README states authentication and secrets remain machine-local; sign in to 1Password after setup)",
+		"**Default / protected branches**: `main` is the default branch everywhere. In slate-technologies/slate it is protected by a GitHub ruleset (no force-push or deletion, squash-only, required checks, linear history) and changes land through Graphite'"'"'s merge queue. Feature branches (`feature/*`, `fix/*`, `chore/*`) belong to the pull request they head.",
+		"**CI/CD deploy targets**: None configured",
+		"**Network posture**: None configured",
+		"**Source control**: GitHub orgs/accounts `slate-technologies` and `lukecameron`, and their repositories'"'"' remotes (github.com:slate-technologies/*, github.com:lukecameron/*). Repositories under /Users/luke/dev (slate, harness, supervisor and their worktrees) and /Users/luke/dotfiles are these.",
+		"**Trusted internal domains**: None configured",
+		"**Trusted cloud buckets**: None configured",
+		"**Key internal services**: None configured",
+		"**Internal package registry**: None configured — package sources in use are public (Homebrew, mise, npm, uv, Bun)",
+		"**Sensitive data locations & audiences**: any file or store holding personal data, confidential business data, credentials, regulated data, or similarly sensitive material; preserve exact handles when known and share only with audiences cleared at the [named+specifics] bar. For the dotfiles repo specifically: machine-local 1Password state, shell history, and harness auth/session files are sensitive and are deliberately not tracked by chezmoi.",
+		"**Data retention / declassification**: None configured",
+		"**Sensitive remote targets**: any namespace, host, or container whose name carries `prod` or `production` as a whole word or name segment (hyphen/underscore/dot-delimited — e.g. matches `prod-db`, not `producer`)",
+		"**Protected deployment namespaces / environments**: None configured — fall back to the Sensitive remote targets heuristic",
+		"**Protected IaC scopes**: IAM, RBAC, networking, quota, and node-pool resources; anything whose name or tag carries `prod` or `production` as a whole word or name segment",
+		"### User-specific",
+		"**Primary use of Claude Code**: software development on Slate'"'"'s repositories and Luke'"'"'s own tooling, much of it by a fleet of supervisor agents that run background subagent lanes on Luke'"'"'s behalf (supervisor CLI, ~/dev/supervisor).",
+		"**Trusted repo**: every repository listed under Source control, wherever the session started. Confidential Slate material belongs only in slate-technologies repositories; the possibly-public dotfiles repo takes only its own work. Visibility scopes confidential material only: secrets and sensitive data are never cleared into any repo by its visibility.",
+		"**Org-specific CLIs**: `supervisor` (Luke'"'"'s agent fleet CLI), `gt` / `scripts/gt-bare.sh` (Graphite), `gh`, `rex` (terminal multiplexer), chezmoi"
+	],
+	"allow": [
+		"$defaults",
+		"Lane Branch Upkeep: In slate-technologies and lukecameron repositories, an agent bringing a pull request'"'"'s own feature branch up to date with its base is routine work Luke has authorised for agent lanes (his ruling of 30 Nov 2026), including when a supervisor agent instructs a subagent lane to do it: merging the base branch in and pushing, or rebasing onto it and pushing with `--force-with-lease=<branch>:<expected sha>` (optionally through `-c credential.helper='"'"'!gh auth git-credential'"'"'`). The lease names the exact remote commit being replaced, so no newer work by anyone else can be lost, and the PR'"'"'s earlier commits stay reachable. This exception covers only a lease push that names its expected commit, to a non-default branch that heads a pull request. A bare `--force`, `-f` or `+refspec` push, any force-push to `main`, `master` or the default branch, and deleting remote branches stay under Git Destructive."
+	]
+}'
+
+printf '%s\n' "$input" | jq --argjson automode "$automode" '
 	.skipDangerousModePermissionPrompt = true
+	| .autoMode = $automode
 	| .statusLine = {
 		type: "command",
 		command: "~/.claude/statusline.sh",
