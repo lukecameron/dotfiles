@@ -57,3 +57,11 @@ if [[ $OSTYPE == darwin* ]]; then
     command agent-browser "$@"
   }
 fi
+
+# Rex draws kitty graphics images, including the Unicode placeholders Claude
+# Code's inline images use, but Claude Code does not recognize Rex as a
+# kitty-graphics terminal and refuses to draw. Rex sets TERM_PROGRAM=rex in its
+# terminals; other terminals keep Claude Code's own detection.
+if [[ $TERM_PROGRAM == rex ]]; then
+  export CLAUDE_CODE_FORCE_TERMINAL_IMAGES=1
+fi
