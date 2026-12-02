@@ -63,4 +63,16 @@ printf '%s\n' "$input" | jq --argjson automode "$automode" '
 			}]
 		}]
 	)
+	| .hooks.PreToolUse = (
+		[(.hooks.PreToolUse // [])[]
+			| select(any(.hooks[]?; .command == "~/.claude/hooks/advise-supervisor-wait-loops.py") | not)]
+		+ [{
+			matcher: "Bash",
+			hooks: [{
+				type: "command",
+				command: "~/.claude/hooks/advise-supervisor-wait-loops.py",
+				timeout: 10
+			}]
+		}]
+	)
 '
