@@ -46,6 +46,10 @@ automode='{
 printf '%s\n' "$input" | jq --argjson automode "$automode" '
 	.skipDangerousModePermissionPrompt = true
 	| .autoMode = $automode
+	| .permissions.allow = (
+		[(.permissions.allow // [])[] | select(. != "mcp__linear-server__save_issue")]
+		+ ["mcp__linear-server__save_issue"]
+	)
 	| .statusLine = {
 		type: "command",
 		command: "~/.claude/statusline.sh",
