@@ -1,8 +1,9 @@
 #!/bin/sh
 set -eu
 
-# Claude Code plugins from the official marketplace. Installing one that is
-# already installed changes nothing, so this only fills in missing plugins.
+# Claude Code plugins. Installing one that is already installed changes
+# nothing, so this only fills in missing plugins. --marketplace adds a
+# third-party marketplace to the user settings first if it is not there yet.
 # The Datadog site the dotfiles keep in the plugin's data directory is applied
 # to a fresh install, as the plugin's own /datadog:ddsetup would apply it.
 
@@ -12,6 +13,10 @@ fi
 
 PATH="$HOME/.local/bin:$PATH"
 export PATH
+
+# Draws PNG and SVG images inline through the kitty graphics protocol. SVGs
+# need rsvg-convert, from librsvg in the Brewfile.
+claude plugin install kitty-image --marketplace hood/claude-kitty-image
 
 {{- if eq .role "work" }}
 
