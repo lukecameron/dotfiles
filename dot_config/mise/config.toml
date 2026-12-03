@@ -15,6 +15,7 @@ go = "latest"
 "npm:tasks-axi" = "latest"
 "npm:quota-axi" = "latest"
 "npm:wrangler" = "latest"
+"npm:vercel" = "latest"
 
 [settings]
 idiomatic_version_file_enable_tools = ["node"]
