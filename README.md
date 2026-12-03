@@ -68,6 +68,8 @@ The `/lavish` skill from [kunchenguid/lavish-axi](https://github.com/kunchenguid
 
 Work machines get the Datadog plugin from the official marketplace, set to Slate's Datadog site (AU, `ap2`). Sign in once per machine: `/mcp`, select `plugin:datadog:mcp`, then Authenticate.
 
+Work machines also get the whiteboard MCP server (`https://whiteboard.latchloans.dev/api/mcp`) at user scope. Sign in once per machine: `/mcp`, select `whiteboard`, then Authenticate.
+
 ## Local inference
 
 Ollama runs Thinking Machines' [Inkling 2 Mini](https://thinkingmachines.ai/news/inkling-2-mini/) locally. The `com.lukecameron.ollama` launchd agent keeps `ollama serve` running at login on `http://127.0.0.1:11434` with a 32K default context, and logs to `~/Library/Logs/ollama.log`. Ollama loads the model on the first request and unloads it after 5 minutes idle. Its API is native at `/api/chat` and OpenAI-compatible at `/v1`.

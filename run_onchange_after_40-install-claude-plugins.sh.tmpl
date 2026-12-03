@@ -27,4 +27,11 @@ domain=$(cat "$HOME/.claude/plugins/data/datadog-claude-plugins-official/domain"
 registration=$(jq -r '.plugins["datadog@claude-plugins-official"][0].installPath' \
 	"$HOME/.claude/plugins/installed_plugins.json")/.dd_claude-code_mcp.json
 sed -i '' "s/\${DD_MCP_DOMAIN:-[^}]*}/\${DD_MCP_DOMAIN:-$domain}/" "$registration"
+
+# The whiteboard MCP server. `claude mcp add` fails when the name is already
+# configured, so it only runs when `claude mcp get` finds no entry. Sign in once
+# per machine through /mcp.
+if ! claude mcp get whiteboard >/dev/null 2>&1; then
+	claude mcp add --scope user --transport http whiteboard https://whiteboard.latchloans.dev/api/mcp
+fi
 {{- end }}
