@@ -1,0 +1,25 @@
+#!/bin/sh
+set -eu
+
+if [ "{{ .chezmoi.os }}" != "darwin" ]; then
+	exit 0
+fi
+
+# Google's installer puts agy in ~/.local/bin, where it updates itself, so this
+# only has to bootstrap a machine that has no agy yet.
+bin="$HOME/.local/bin/agy"
+if [ -x "$bin" ]; then
+	exit 0
+fi
+
+# The installer appends a PATH line to ~/.zshrc, ~/.zprofile and ~/.bashrc and
+# cannot be told not to. ~/.local/bin is already on PATH through ~/.zshenv, so
+# run it against a throwaway HOME and move only the binary into place.
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+curl -fsSL -o "$tmp/install.sh" https://antigravity.google/cli/install.sh
+mkdir "$tmp/home"
+HOME="$tmp/home" PATH="$tmp/home/.local/bin:$PATH" bash "$tmp/install.sh"
+mkdir -p "$HOME/.local/bin"
+mv "$tmp/home/.local/bin/agy" "$bin"
+"$bin" --version
