@@ -2,7 +2,7 @@ When making technical decisions, do not give much weight to development cost. In
 
 For one-off or infrequent operational work, start with the simplest direct end-to-end path. Do not build wrappers, control planes, policy layers, custom verifiers, or automation unless the direct path exposes a concrete blocker or repeated need that justifies the added machinery.
 
-When doing bug fixes, always start with reproducing the bug in an E2E setting as closely aligned with how an end user would experience it as possible. This makes sure you find the real problem so your fix will actually solve it.
+When fixing a bug, first reproduce it end to end, as close as possible to how an end user would experience it, so you find the real problem and your fix actually solves it. Then fix it by the poteto pyramid: at the highest layer that can eliminate the whole class of bug, so it cannot recur anywhere. From the top, the layers are the codebase (API design, architecture, or a refactor that makes the bug unrepresentable), static analysis (types, lints, compilers, tests, CI), verification (formal or runtime checks), prose (rules, skills, AGENTS.md), and human review. A higher layer prevents more bugs per fix at less cost, so drop a layer only when the one above cannot express the fix. Prose and human review are the last resort: they cost the most and are the least reliable.
 
 When end-to-end testing a product, be picky about the UI you see and be obsessed with pixel perfection. If something clearly looks off, even if it is not directly related to what you are doing, try to get it fixed along the way.
 
