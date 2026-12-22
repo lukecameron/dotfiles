@@ -6,8 +6,9 @@
 //   building             slate-build.lock, slate-build-2.lock (2 at most)  slate-build-queue
 //   integration testing  slate-integration-1.lock and up (4 at most)       slate-integration-queue
 // Everything a build does counts as building, except running integration tests: they take minutes of
-// wall time and little CPU, so they would keep others from compiling. The number of integration slots
-// is one per 16 GB of memory, from 1 to 4.
+// wall time and little CPU, so they would keep others from compiling. The root project's "test" without
+// --tests runs them too, so it counts as integration testing. The number of integration slots is one per
+// 16 GB of memory, from 1 to 4.
 //
 // A build gives up its slot in one area before it waits for the other, and never holds both, so builds
 // cannot deadlock. With --parallel, its integration tests and its other tasks take turns.
@@ -29,14 +30,16 @@
 // whole-file lock covers, because Windows refuses reads of a locked range and the holder's name has to
 // stay readable. An earlier version keeps its build slot through its integration tests.
 //
-// Dev servers (bootRun, bootTestRun, IntelliJ's ".main()" runs) give up the build slot when the server
-// itself starts. --continuous builds wait for a build slot and then hold nothing.
+// Dev servers (bootRun, bootTestRun, IntelliJ's ".main()" runs) and evalRun, which waits on LLM calls, give
+// up the build slot when they start. --continuous builds wait for a build slot and then hold nothing.
 //
 // Each build slot has its own Kotlin daemon, through a run-files folder in ~/.gradle/slate-kotlin. One full
 // test compile nearly fills a Kotlin daemon's 8 GB heap, so two in one daemon stall in garbage collection.
 // The folder name includes a hash of kotlin.daemon.jvmargs, because Kotlin reuses a daemon with another
-// garbage collector. An idle one exits after 15 minutes. Compiling takes about 12 GB a slot, so there is
-// one build slot per 32 GB of memory, from 1 to 2.
+// garbage collector. An idle one exits after 15 minutes. A developer's own kotlin.daemon.options are added
+// after these. Kotlin splits that property at commas, so a Gradle home with a comma in its path keeps the
+// shared daemon. Compiling takes about 12 GB a slot, so there is one build slot per 32 GB of memory, from 1
+// to 2. The code divides by 30 and 15 because Linux and Windows report less memory than is installed.
 //
 // A nested or included build runs inside its outer build's slot. It must not even open the slot files: on
 // macOS and Linux, closing any handle on a file drops every lock the process holds on it.
@@ -46,6 +49,7 @@
 // Slate does not use Gradle's configuration cache, which rejects the beforeTask and afterTask hooks.
 
 import com.sun.management.OperatingSystemMXBean
+import org.gradle.api.internal.tasks.testing.filter.DefaultTestFilter
 import org.gradle.api.services.BuildService
 import org.gradle.api.services.BuildServiceParameters
 import java.io.IOException
@@ -96,6 +100,7 @@ abstract class SlateBuildLock :
             queue = File(home, "slate-integration-queue"),
         )
 
+    private val ownKotlinDaemonOptions: String? = System.getProperty(KOTLIN_DAEMON_OPTIONS)
     private val monitor = ReentrantLock()
     private val taskFinished = monitor.newCondition()
     private var runningTasks = 0
@@ -106,25 +111,29 @@ abstract class SlateBuildLock :
         moveTo(building)
     }
 
-    fun taskStarting(name: String) =
+    fun taskStarting(task: Task) =
         monitor.withLock {
-            val isServer = name in serverTasks || name.endsWith(".main()")
-            val needed =
-                when {
-                    isServer -> null
-                    name in integrationTestTasks -> integrationTesting
-                    else -> building
-                }
+            val needed = areaOf(task)
             while (runningTasks > 0 && area !== needed) taskFinished.await()
             if (area !== needed) moveTo(needed)
-            runningTasks++
+            if (needed != null) runningTasks++
         }
 
-    fun taskFinished() =
+    fun taskFinished(task: Task) =
         monitor.withLock {
-            runningTasks--
+            if (areaOf(task) != null) runningTasks--
             taskFinished.signalAll()
         }
+
+    private fun areaOf(task: Task): Area? =
+        when {
+            task.name in tasksWithoutSlot || task.name.endsWith(".main()") -> null
+            task.name in integrationTestTasks || isWholeTestSuite(task) -> integrationTesting
+            else -> building
+        }
+
+    private fun isWholeTestSuite(task: Task) =
+        task.path == ":test" && task is Test && (task.filter as DefaultTestFilter).commandLineIncludePatterns.isEmpty()
 
     private fun moveTo(next: Area?) {
         close()
@@ -167,7 +176,10 @@ abstract class SlateBuildLock :
     private fun useKotlinDaemonOf(slot: Slot) {
         val settings = Integer.toHexString(parameters.kotlinDaemonJvmArgs.get().hashCode())
         val runFiles = File(home, "slate-kotlin/${slot.file.nameWithoutExtension}-$settings").apply { mkdirs() }
-        System.setProperty(KOTLIN_DAEMON_OPTIONS, "runFilesPath=$runFiles,autoshutdownIdleSeconds=$KOTLIN_DAEMON_IDLE_SECONDS")
+        if (',' in runFiles.path) return
+        val slotOptions = "runFilesPath=$runFiles,autoshutdownIdleSeconds=$KOTLIN_DAEMON_IDLE_SECONDS"
+        val ownOptions = ownKotlinDaemonOptions?.trim('"', '\'')
+        System.setProperty(KOTLIN_DAEMON_OPTIONS, listOfNotNull(slotOptions, ownOptions).joinToString(","))
     }
 
     private fun tryTake(
@@ -208,20 +220,24 @@ abstract class SlateBuildLock :
         slot?.lock?.use { it.truncate(0) }
         slot = null
         area = null
-        System.clearProperty(KOTLIN_DAEMON_OPTIONS)
+        if (ownKotlinDaemonOptions == null) {
+            System.clearProperty(KOTLIN_DAEMON_OPTIONS)
+        } else {
+            System.setProperty(KOTLIN_DAEMON_OPTIONS, ownKotlinDaemonOptions)
+        }
     }
 
     private companion object {
         const val KOTLIN_DAEMON_OPTIONS = "kotlin.daemon.options"
         const val KOTLIN_DAEMON_IDLE_SECONDS = 900
         val integrationTestTasks = setOf("integrationTest", "acceptanceTest", "latchTwinEvalExemplars")
-        val serverTasks = setOf("bootRun", "bootTestRun")
+        val tasksWithoutSlot = setOf("bootRun", "bootTestRun", "evalRun")
     }
 }
 
-val gigabytesPerBuildSlot = 32
+val gigabytesPerBuildSlot = 30
 val maxBuildSlots = 2
-val gigabytesPerIntegrationSlot = 16
+val gigabytesPerIntegrationSlot = 15
 val maxIntegrationSlots = 4
 
 gradle.settingsEvaluated {
@@ -252,11 +268,11 @@ gradle.settingsEvaluated {
         } else {
             @Suppress("DEPRECATION")
             beforeTask {
-                if (actions.isNotEmpty()) lock.taskStarting(name)
+                if (actions.isNotEmpty()) lock.taskStarting(this)
             }
             @Suppress("DEPRECATION")
             afterTask {
-                if (actions.isNotEmpty()) lock.taskFinished()
+                if (actions.isNotEmpty()) lock.taskFinished(this)
             }
         }
     }
