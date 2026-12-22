@@ -8,10 +8,8 @@ if not config:
 
 first_table = re.search(r'(?m)^\s*\[', config)
 root_end = first_table.start() if first_table else len(config)
-window = re.compile(r'(?m)^([ \t]*model_context_window[ \t]*=[ \t]*)[0-9_]+')
-root, updated = window.subn(r'\g<1>872000', config[:root_end], count=1)
-if not updated:
-    root = 'model_context_window = 872000\n' + root
+# Remove the value this script used to set, so Codex uses the model's default.
+root = re.sub(r'(?m)^[ \t]*model_context_window[ \t]*=[ \t]*872000[ \t]*(?:#.*)?(?:\n|\Z)', '', config[:root_end])
 config = root + config[root_end:]
 
 status = 'status_line = ["model-with-reasoning", "current-dir", "context-used", "context-window-size", "five-hour-limit", "weekly-limit"]'
