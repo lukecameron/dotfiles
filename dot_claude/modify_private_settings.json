@@ -43,7 +43,7 @@ automode='{
 	]
 }'
 
-printf '%s\n' "$input" | jq --argjson automode "$automode" '
+output=$(printf '%s\n' "$input" | jq --argjson automode "$automode" '
 	.skipDangerousModePermissionPrompt = true
 	| .autoMode = $automode
 	| .permissions.allow = (
@@ -67,16 +67,28 @@ printf '%s\n' "$input" | jq --argjson automode "$automode" '
 			}]
 		}]
 	)
-	| .hooks.PreToolUse = (
-		[(.hooks.PreToolUse // [])[]
-			| select(any(.hooks[]?; .command == "~/.claude/hooks/advise-supervisor-wait-loops.py") | not)]
-		+ [{
-			matcher: "Bash",
-			hooks: [{
-				type: "command",
-				command: "~/.claude/hooks/advise-supervisor-wait-loops.py",
-				timeout: 10
-			}]
+	| {
+		matcher: "Bash",
+		hooks: [{
+			type: "command",
+			command: "~/.claude/hooks/advise-supervisor-wait-loops.py",
+			timeout: 10
 		}]
+	} as $advise
+	# The harness kit adds its own hooks here, so keep the order the file has.
+	| (.hooks.PreToolUse // []) as $hooks
+	| ([$hooks[] | any(.hooks[]?; .command == $advise.hooks[0].command)] | index(true)) as $at
+	| .hooks.PreToolUse = (
+		if $at == null then $hooks + [$advise]
+		else $hooks[:$at] + [$advise]
+			+ [$hooks[$at + 1:][] | select(any(.hooks[]?; .command == $advise.hooks[0].command) | not)]
+		end
 	)
-'
+')
+
+# Other tools escape non-ASCII text differently from jq. When only the
+# formatting differs, leave the file as it is.
+if printf '%s\n' "$input" | jq -e --argjson output "$output" '. == $output' >/dev/null; then
+	output=$input
+fi
+printf '%s\n' "$output"
