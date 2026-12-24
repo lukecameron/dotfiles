@@ -58,6 +58,17 @@ if [[ $OSTYPE == darwin* ]]; then
   }
 fi
 
+# Go and node tools that Claude starts give way to Gradle builds. macOS ignores
+# `nice` when the cores are full; the utility class works, and child processes
+# inherit it. A script that calls these tools itself is not covered.
+if [[ $OSTYPE == darwin* && -n ${CLAUDECODE:-} ]]; then
+  go() { taskpolicy -c utility go "$@" }
+  node() { taskpolicy -c utility node "$@" }
+  pnpm() { taskpolicy -c utility pnpm "$@" }
+  npx() { taskpolicy -c utility npx "$@" }
+  tsc() { taskpolicy -c utility tsc "$@" }
+fi
+
 # Rex draws kitty graphics images, including the Unicode placeholders Claude
 # Code's inline images use, but Claude Code does not recognize Rex as a
 # kitty-graphics terminal and refuses to draw. Rex sets TERM_PROGRAM=rex in its

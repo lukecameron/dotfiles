@@ -74,6 +74,10 @@ output=$(printf '%s\n' "$input" | jq --argjson automode "$automode" '
 			type: "command",
 			command: "~/.claude/hooks/advise-supervisor-wait-loops.py",
 			timeout: 10
+		}, {
+			type: "command",
+			command: "~/.claude/hooks/gradle-queue-backpressure.py",
+			timeout: 10
 		}]
 	} as $advise
 	# The harness kit adds its own hooks here, so keep the order the file has.
