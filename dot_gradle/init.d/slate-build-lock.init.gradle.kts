@@ -4,18 +4,19 @@
 //
 // There are two areas, each with its own slots and its own queue in ~/.gradle:
 //   building             slate-build.lock, slate-build-2.lock (2 at most)  slate-build-queue
-//   integration testing  slate-integration-1.lock and up (4 at most)       slate-integration-queue
+//   integration testing  slate-integration-1.lock and up (6 at most)       slate-integration-queue
 // Everything a build does counts as building, except running integration tests: they take minutes of
 // wall time and little CPU, so they would keep others from compiling. The root project's "test" without
 // --tests runs them too, so it counts as integration testing. The number of integration slots is one per
-// 16 GB of memory, from 1 to 4.
+// 16 GB of memory, from 1 to 6.
 //
 // A build gives up its slot in one area before it waits for the other, and never holds both, so builds
 // cannot deadlock. With --parallel, its integration tests and its other tasks take turns.
 //
-// The slate repo carries the same code in services/slate-api-core/gradle/build-lock.settings.gradle.kts.
-// This copy covers worktrees from before that file. A build that loads both runs only one of them, because
-// both register the build service under one name. Change them together.
+// The slate repo carries the same code, with at most 4 integration slots, in
+// services/slate-api-core/gradle/build-lock.settings.gradle.kts. This copy covers worktrees from before
+// that file. A build that loads both runs only one of them, because both register the build service under
+// one name. Change them together.
 //
 // Each slot is an OS file lock held by the Gradle daemon running the build. Gradle closes the build
 // service at the end of every build, passed, failed or cancelled, and the OS drops the lock if the daemon
@@ -32,6 +33,9 @@
 //
 // Dev servers (bootRun, bootTestRun, IntelliJ's ".main()" runs) and evalRun, which waits on LLM calls, give
 // up the build slot when they start. --continuous builds wait for a build slot and then hold nothing.
+//
+// A build whose requested tasks all start with "spotless" takes no slot: it only formats or checks formatting.
+// It still registers the build service, so that a worktree's older copy of this code does not take one for it.
 //
 // Each build slot has its own Kotlin daemon, through a run-files folder in ~/.gradle/slate-kotlin. One full
 // test compile nearly fills a Kotlin daemon's 8 GB heap, so two in one daemon stall in garbage collection.
@@ -238,7 +242,7 @@ abstract class SlateBuildLock :
 val gigabytesPerBuildSlot = 30
 val maxBuildSlots = 2
 val gigabytesPerIntegrationSlot = 15
-val maxIntegrationSlots = 4
+val maxIntegrationSlots = 6
 
 gradle.settingsEvaluated {
     val isNested = gradle.parent != null
@@ -251,7 +255,7 @@ gradle.settingsEvaluated {
         gigabytesPerSlot: Int,
         maxSlots: Int,
     ) = (memoryGigabytes / gigabytesPerSlot).toInt().coerceIn(1, maxSlots)
-    val lock =
+    val lockService =
         gradle.sharedServices
             .registerIfAbsent("slateBuildLock", SlateBuildLock::class.java) {
                 parameters.gradleUserHome.set(gradle.gradleUserHomeDir.path)
@@ -261,7 +265,11 @@ gradle.settingsEvaluated {
                 parameters.kotlinDaemonJvmArgs.set(providers.gradleProperty("kotlin.daemon.jvmargs").orElse(""))
                 parameters.buildSlots.set(slotsFor(gigabytesPerBuildSlot, maxBuildSlots))
                 parameters.integrationSlots.set(slotsFor(gigabytesPerIntegrationSlot, maxIntegrationSlots))
-            }.get()
+            }
+    val requestedTasks = gradle.startParameter.taskNames
+    val onlyFormats = requestedTasks.isNotEmpty() && requestedTasks.all { it.substringAfterLast(':').startsWith("spotless") }
+    if (onlyFormats) return@settingsEvaluated
+    val lock = lockService.get()
     gradle.taskGraph.whenReady {
         if (gradle.startParameter.isContinuous) {
             lock.close()
