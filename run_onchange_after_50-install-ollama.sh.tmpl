@@ -8,11 +8,11 @@ if [ "{{ .chezmoi.os }}" != "darwin" ]; then
 	exit 0
 fi
 
-# Inkling 2 Mini needs Ollama 0.40.17, which is still a prerelease and not in
-# Homebrew. Install the official tarball, checked against the release's
-# sha256sum.txt. Once Homebrew ships 0.40.17 or later, move this to Brewfile.tmpl.
-version=0.40.17-rc4
-sha256=202a96d5981bc1cc143d049fce98aa600281574fa5b2746039f3dad081d9fd81
+# .chezmoiignore skips this script on Macs with less than 32GB of memory.
+# Inkling 2 Mini needs Ollama 0.40.17 or later. Install the official tarball,
+# checked against the release's sha256sum.txt.
+version=0.40.17
+sha256=4b9db20d077c5a1e52fb4a6f2e6791f76ae945fd07c9b1a5647c82e927826653
 model=inkling-2-mini
 
 root="$HOME/.local/opt/ollama"
@@ -42,11 +42,6 @@ domain="gui/$(id -u)"
 
 launchctl bootout "$domain/$label" 2>/dev/null || true
 launchctl bootstrap "$domain" "$plist"
-
-# The model needs a Mac with 32GB or more of memory.
-if [ "$(sysctl -n hw.memsize)" -lt 34359738368 ]; then
-	exit 0
-fi
 
 tries=0
 until "$root/current/ollama" list >/dev/null 2>&1; do

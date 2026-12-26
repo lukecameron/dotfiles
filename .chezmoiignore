@@ -22,3 +22,11 @@ Library
 {{- if not (stat (joinPath .chezmoi.homeDir ".local/bin/supervisor")) }}
 Library/LaunchAgents/com.github.slate-technologies.supervisor.tracker.plist
 {{- end }}
+{{- if eq .chezmoi.os "darwin" }}
+{{- /* The local model needs 32GB of memory, so smaller Macs get no Ollama. */}}
+{{- if lt (output "sysctl" "-n" "hw.memsize" | trim | int64) 34359738368 }}
+50-install-ollama.sh
+Library/LaunchAgents/com.lukecameron.ollama.plist
+.pi/agent/extensions/ollama-models.js
+{{- end }}
+{{- end }}
