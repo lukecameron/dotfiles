@@ -19,3 +19,6 @@ Library
 {{- if ne .role "work" }}
 .claude/plugins/data/datadog-claude-plugins-official
 {{- end }}
+{{- if not (stat (joinPath .chezmoi.homeDir ".local/bin/supervisor")) }}
+Library/LaunchAgents/com.github.slate-technologies.supervisor.tracker.plist
+{{- end }}
