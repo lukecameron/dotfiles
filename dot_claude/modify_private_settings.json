@@ -45,6 +45,7 @@ automode='{
 
 output=$(printf '%s\n' "$input" | jq --argjson automode "$automode" '
 	.skipDangerousModePermissionPrompt = true
+	| .remoteControlAtStartup = true
 	| .autoMode = $automode
 	| .permissions.denyInsteadOfPrompting = true
 	| .permissions.allow = (
