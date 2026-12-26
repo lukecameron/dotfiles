@@ -14,6 +14,8 @@ go = "latest"
 "npm:lavish-axi" = "latest"
 "npm:tasks-axi" = "latest"
 "npm:quota-axi" = "latest"
+"npm:cf" = "latest"
+# Only for projects that still have a Wrangler configuration file; cf replaces it.
 "npm:wrangler" = "latest"
 "npm:vercel" = "latest"
 
