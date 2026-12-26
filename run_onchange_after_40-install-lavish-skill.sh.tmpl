@@ -13,15 +13,21 @@ set -eu
 # Read the new SKILL.md first: it is instructions agents will follow.
 # lavish refresh: b184b58
 
+{{ if ne .chezmoi.os "linux" -}}
 if [ "{{ .chezmoi.os }}" != "darwin" ]; then
 	exit 0
 fi
+{{- end }}
 
+{{ if eq .chezmoi.os "linux" -}}
+mise="$HOME/.local/bin/mise"
+{{ else -}}
 if [ -x /opt/homebrew/bin/mise ]; then
 	mise=/opt/homebrew/bin/mise
 else
 	mise=/usr/local/bin/mise
 fi
+{{- end }}
 
 export DISABLE_TELEMETRY=1 DO_NOT_TRACK=1
 "$mise" exec node@lts -- npx -y skills@latest add kunchenguid/lavish-axi \

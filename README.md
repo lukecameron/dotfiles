@@ -2,7 +2,7 @@
 
 Personal macOS development environment, managed with [chezmoi](https://www.chezmoi.io/).
 
-The configuration currently targets Apple Silicon Macs. Linux support can be added when it is needed. The pre-Chezmoi configuration is retained in Git under the `legacy-2026-08-05` tag.
+The configuration targets Apple Silicon Macs and Ubuntu on x86-64 (see [Linux](#linux)). The pre-Chezmoi configuration is retained in Git under the `legacy-2026-08-05` tag.
 
 ## New machine
 
@@ -18,6 +18,25 @@ chezmoi init --apply lukecameron
 Chezmoi asks whether the machine is `personal` or `work` and which short name (`m1-air`, `mitti-air`, or `slate-pro`) to show in the prompt. The short name defaults to `m1-air` for personal machines and `mitti-air` for work machines. Packages are shared by default, with additive role-specific sections in `Brewfile.tmpl`.
 
 Authentication and secrets remain machine-local. Sign in to 1Password, the coding harnesses, and any other services after setup.
+
+## Linux
+
+`marcus` (Ubuntu 26.04) is a general development machine and the place where the Ansible configuration in [lukecameron/homelab](https://github.com/lukecameron/homelab) is developed and deployed from. From a clone at `~/dotfiles`, install mise and let it run chezmoi, which installs everything else:
+
+```sh
+curl -fsSL https://mise.run | MISE_INSTALL_PATH="$HOME/.local/bin/mise" sh
+~/.local/bin/mise exec chezmoi@latest -- chezmoi init --apply --source ~/dotfiles
+nvim --headless "+Lazy! restore" +qa
+sudo usermod --shell /usr/bin/zsh "$USER"
+```
+
+The first `nvim` start installs the newest plugins and rewrites the lockfile, so run `chezmoi apply --force ~/.config/nvim/lazy-lock.json` and the restore command again afterwards.
+
+Ansible owns the operating system, including Ubuntu packages and the account itself. Chezmoi owns the files in the home directory and never runs `apt` or `sudo`. Do not run chezmoi from Ansible. The shell setup and the tools here expect these packages: `zsh`, `zsh-autosuggestions`, `fzf`, `neovim`, `git`, `git-lfs`, `gh`, `jq`, `btop`, `ripgrep`, `fd-find`, `mosh`, `build-essential`, `librsvg2-bin`, `poppler-utils` and `postgresql-client`.
+
+mise installs the command-line tools that Homebrew provides on macOS, from `dot_config/mise/conf.d/linux.toml`. Its shims are on `PATH` through `~/.zshenv`, so scripts and remote commands find them. Ansible is not among them: the homelab repository pins it in a project `.venv` built with `uv`.
+
+Not set up on Linux: the launchd agents (including the hourly Pi upgrade, so run `pi update` by hand), the shared Chrome Canary and its `chrome-devtools-axi` hook, and Ollama.
 
 ## Everyday use
 

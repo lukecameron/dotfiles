@@ -1,0 +1,17 @@
+# Command-line tools that Homebrew installs on macOS. Deployed on Linux only.
+# Ubuntu packages (zsh, fzf, neovim, ripgrep and so on) belong to Ansible in
+# lukecameron/homelab, which also pins its own Ansible in a project .venv.
+[tools]
+atlas = "latest"
+bun = "latest"
+chezmoi = "latest"
+herdr = "latest"
+lazygit = "latest"
+opencode = "latest"
+pnpm = "latest"
+starship = "latest"
+tree-sitter = "latest"
+usage = "latest"
+uv = "latest"
+"npm:@withgraphite/graphite-cli" = "latest"
+"npm:newman" = "latest"

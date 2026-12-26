@@ -11,10 +11,16 @@ spaces_ref=c81565ae75c948852272ecdb5204ee888115e0f2
 config_home=${XDG_CONFIG_HOME:-"$HOME/.config"}
 plugins_json="$config_home/herdr/plugins.json"
 
+{{ if ne .chezmoi.os "linux" -}}
 if [ "{{ .chezmoi.os }}" != "darwin" ]; then
 	exit 0
 fi
+{{- end }}
 
+{{ if eq .chezmoi.os "linux" -}}
+mise="$HOME/.local/bin/mise"
+herdr=$("$mise" which herdr)
+{{ else -}}
 if [ -x /opt/homebrew/bin/herdr ]; then
 	herdr=/opt/homebrew/bin/herdr
 elif [ -x /usr/local/bin/herdr ]; then
@@ -32,6 +38,7 @@ else
 	echo "mise was not installed by Homebrew." >&2
 	exit 1
 fi
+{{- end }}
 
 # Herdr's Claude Code hook tells Herdr which session each pane holds, so Auto
 # Title can name a tab even before Claude has set a terminal title. Idempotent.

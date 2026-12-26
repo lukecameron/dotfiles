@@ -4,6 +4,14 @@ typeset -U path PATH
 
 path=($HOME/.local/bin $path)
 
+# On Linux mise installs the command-line tools that Homebrew provides on macOS,
+# so scripts and remote commands need its shims too. Ubuntu's /etc/zsh/zshrc runs
+# its own compinit unless told not to; ~/.zshrc runs it once.
+if [[ $OSTYPE == linux* ]]; then
+  path=($HOME/.local/bin $HOME/.local/share/mise/shims $path)
+  skip_global_compinit=1
+fi
+
 if [[ -d /opt/homebrew/bin ]]; then
   path=(/opt/homebrew/bin /opt/homebrew/sbin $path)
 elif [[ -d /usr/local/Homebrew/bin ]]; then

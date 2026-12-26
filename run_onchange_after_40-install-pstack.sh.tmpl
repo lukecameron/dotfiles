@@ -10,15 +10,21 @@ set -eu
 # Bump this marker to reinstall from the mirror's main branch.
 # pstack refresh: 0.15.42
 
+{{ if ne .chezmoi.os "linux" -}}
 if [ "{{ .chezmoi.os }}" != "darwin" ]; then
 	exit 0
 fi
+{{- end }}
 
+{{ if eq .chezmoi.os "linux" -}}
+mise="$HOME/.local/bin/mise"
+{{ else -}}
 if [ -x /opt/homebrew/bin/mise ]; then
 	mise=/opt/homebrew/bin/mise
 else
 	mise=/usr/local/bin/mise
 fi
+{{- end }}
 
 export DISABLE_TELEMETRY=1 DO_NOT_TRACK=1
 "$mise" exec node@lts -- npx -y skills@latest add backnotprop/pstack \

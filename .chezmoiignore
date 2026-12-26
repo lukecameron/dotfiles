@@ -9,8 +9,12 @@ chezmoistate.boltdb
 .config/nvim/lazyvim.json
 {{- if ne .chezmoi.os "darwin" }}
 Library
+.local/bin/agent-chrome
 .local/bin/herdr-narrow-tabs
 .local/bin/rex-status
+{{- end }}
+{{- if ne .chezmoi.os "linux" }}
+.config/mise/conf.d/linux.toml
 {{- end }}
 {{- if ne .role "work" }}
 .claude/plugins/data/datadog-claude-plugins-official

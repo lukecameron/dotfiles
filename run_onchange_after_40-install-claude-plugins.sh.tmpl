@@ -7,9 +7,11 @@ set -eu
 # The Datadog site the dotfiles keep in the plugin's data directory is applied
 # to a fresh install, as the plugin's own /datadog:ddsetup would apply it.
 
+{{ if ne .chezmoi.os "linux" -}}
 if [ "{{ .chezmoi.os }}" != "darwin" ]; then
 	exit 0
 fi
+{{- end }}
 
 PATH="$HOME/.local/bin:$PATH"
 export PATH
@@ -26,7 +28,7 @@ claude plugin install datadog@claude-plugins-official
 domain=$(cat "$HOME/.claude/plugins/data/datadog-claude-plugins-official/domain")
 registration=$(jq -r '.plugins["datadog@claude-plugins-official"][0].installPath' \
 	"$HOME/.claude/plugins/installed_plugins.json")/.dd_claude-code_mcp.json
-sed -i '' "s/\${DD_MCP_DOMAIN:-[^}]*}/\${DD_MCP_DOMAIN:-$domain}/" "$registration"
+sed -i{{ if ne .chezmoi.os "linux" }} ''{{ end }} "s/\${DD_MCP_DOMAIN:-[^}]*}/\${DD_MCP_DOMAIN:-$domain}/" "$registration"
 
 # The whiteboard MCP server. `claude mcp add` fails when the name is already
 # configured, so it only runs when `claude mcp get` finds no entry. Sign in once

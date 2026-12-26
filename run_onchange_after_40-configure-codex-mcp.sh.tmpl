@@ -5,9 +5,11 @@ set -eu
 # `codex mcp add` starts an interactive OAuth flow, so the entry is written
 # directly and authentication is left to `codex mcp login linear`.
 
+{{ if ne .chezmoi.os "linux" -}}
 if [ "{{ .chezmoi.os }}" != "darwin" ]; then
 	exit 0
 fi
+{{- end }}
 
 config="${CODEX_HOME:-$HOME/.codex}/config.toml"
 [ -f "$config" ] || exit 0

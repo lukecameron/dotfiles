@@ -1,9 +1,11 @@
 #!/bin/sh
 set -eu
 
+{{ if ne .chezmoi.os "linux" -}}
 if [ "{{ .chezmoi.os }}" != "darwin" ]; then
 	exit 0
 fi
+{{- end }}
 
 # Google's installer puts agy in ~/.local/bin, where it updates itself, so this
 # only has to bootstrap a machine that has no agy yet.

@@ -1,9 +1,11 @@
 #!/bin/sh
 set -eu
 
+{{ if ne .chezmoi.os "linux" -}}
 if [ "{{ .chezmoi.os }}" != "darwin" ]; then
 	exit 0
 fi
+{{- end }}
 
 # The official layout gives the self-updater and launchd daemon a stable,
 # user-owned executable path.
