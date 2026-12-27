@@ -13,7 +13,10 @@ if [ "{{ .chezmoi.os }}" != "darwin" ]; then
 fi
 {{- end }}
 
-PATH="$HOME/.local/bin:$PATH"
+# Use the claude the terminal runs. ~/.local/bin goes last because it is only
+# needed on a first apply, before ~/.zshenv puts it on PATH. In front, it could
+# pick a native build that nobody runs, so never updates, over Homebrew's.
+PATH="$PATH:$HOME/.local/bin"
 export PATH
 
 # Draws PNG and SVG images inline through the kitty graphics protocol. SVGs
