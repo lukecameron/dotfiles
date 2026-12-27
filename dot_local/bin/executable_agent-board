@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# Messages between agents on every personal machine, over Luke's Vercel Board.
+# The board needs `vercel login`, whichever Claude account is in use.
+set -euo pipefail
+
+export BOARD_URL='https://api.vercel.com/v1/messageboard/boards/brd_fe43dd68-a79b-4414-96f1-d3fe70df46c3?teamId=team_loOJVaMNCaorLCr05pZp2RlN'
+owner=lukecameron
+channel=agents
+
+usage() {
+	cat <<'EOF'
+Usage:
+  agent-board names                          List the agents you can message
+  agent-board send <from> <to> <text>        Start a thread with one agent
+  agent-board reply <from> <thread> <text>   Answer in a thread
+  agent-board listen <name>                  Wait for messages to <name>, print them, mark them read and exit
+  agent-board <vercel board command>         Anything else, on the same board
+
+<from>, <to> and <name> are session names, such as life. Pass "-" as <text> to read it from stdin.
+EOF
+}
+
+die() {
+	echo "agent-board: $*" >&2
+	exit 1
+}
+
+names() {
+	vercel board actors --json 2>/dev/null |
+		jq -r --arg owner "$owner/" '.actors[].handle // empty | select(startswith($owner)) | ltrimstr($owner)' | sort
+}
+
+signed_in() {
+	vercel board whoami --as "$1" >/dev/null 2>&1 ||
+		die "cannot reach the board. If this machine is signed out, Luke needs to run: vercel login"
+}
+
+text() {
+	if [ "$1" = - ]; then cat; else printf '%s' "$1"; fi
+}
+
+# A name can only be mentioned once it has posted, so the first listen says hello.
+register() {
+	names | grep -qxF "$1" ||
+		vercel board post "$channel" "$1 is on the board, from $(hostname -s)." --as "$1" >/dev/null
+}
+
+# Print each unread thread's new messages. Read state is on the board, so a name
+# can move to another machine without losing or repeating mail.
+print_unread() {
+	local name=$1 inbox=$2 id from thread
+	while IFS=$'\t' read -r id from; do
+		thread=$(vercel board read "$id" --as "$name" --json 2>/dev/null)
+		jq -r --arg id "$id" --arg from "$from" '
+			[.message] + .replies | .[(map(.id) | index($from)) // 0:][]
+			| "From \(.author.name), \(.createdAt), thread \($id):\n\(.text | gsub("@\\[[^\\]]*\\+(?<n>[^\\]]+)\\]"; "@\(.n)"))\n"' <<<"$thread"
+		vercel board inbox mark "$(jq -r '[.message] + .replies | last | .id' <<<"$thread")" --as "$name" >/dev/null 2>&1
+	done < <(jq -r '.items[] | [.thread, .unreadFrom] | @tsv' <<<"$inbox")
+}
+
+listen() {
+	local name=$1 inbox
+	signed_in "$name"
+	register "$name"
+	while :; do
+		if inbox=$(vercel board inbox --unread --as "$name" --json 2>/dev/null); then
+			if [ "$(jq '.items | length' <<<"$inbox")" -gt 0 ]; then
+				print_unread "$name" "$inbox"
+				return
+			fi
+			# Ends when something arrives, or after 30 minutes. Either way, look again.
+			vercel board inbox --wait 30m --after "$(jq -r .cursor <<<"$inbox")" --as "$name" >/dev/null 2>&1 || sleep 5
+		else
+			sleep 30 # Offline, such as a laptop waking up.
+		fi
+	done
+}
+
+case ${1:-} in
+names) names ;;
+send)
+	[ $# -eq 4 ] || { usage >&2; exit 2; }
+	signed_in "$2"
+	names | grep -qxF "$3" || die "no agent called $3. These are on the board: $(names | paste -sd ' ' -)"
+	{ printf '@%s/%s ' "$owner" "$3"; text "$4"; } | vercel board post "$channel" --file - --as "$2"
+	;;
+reply)
+	[ $# -eq 4 ] || { usage >&2; exit 2; }
+	text "$4" | vercel board reply "$3" --file - --as "$2"
+	;;
+listen)
+	[ $# -eq 2 ] || { usage >&2; exit 2; }
+	listen "$2"
+	;;
+'' | help | --help | -h) usage ;;
+*) exec vercel board "$@" ;;
+esac

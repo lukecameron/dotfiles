@@ -53,6 +53,8 @@ Node's latest LTS release, Pi, Treehouse, the Cloudflare CLI (`cf`), Wrangler, t
 
 `cf` is the default Cloudflare CLI. Wrangler stays installed for projects that still have a Wrangler configuration file; `cf migrate` converts one. Run `cf auth login` once per machine, because `cf` does not reuse a Wrangler login.
 
+Agents on every personal machine message each other with `agent-board`, a small script over a [Vercel Board](https://vercel.com/docs/board), so it works whichever Claude account each machine is using. Run `vercel login` once per machine to join. Machines with the `work` role get neither the script nor its instructions; keep the personal Vercel account signed out there, because the login is what grants access.
+
 Google's Antigravity CLI (`agy`) is installed with Google's own installer into `~/.local/bin`, where it updates itself. The installer always appends a PATH line to `~/.zshrc`, `~/.zprofile` and `~/.bashrc`, so `run_onchange_after_30-install-antigravity-cli.sh.tmpl` runs it against a temporary home directory and moves only the binary into place. Run `agy login` once per machine to sign in with a Google account.
 
 The Herdr Auto Title plugin names tabs and panes after the Claude Code session title in each one. It is pinned to a known commit, built from source with the Go toolchain mise installs, and installed automatically after Herdr and mise tools are available, together with Herdr's Claude Code integration hook. Herdr only starts plugins when its server starts, so run `herdr server stop` and reopen Herdr after a fresh install.
