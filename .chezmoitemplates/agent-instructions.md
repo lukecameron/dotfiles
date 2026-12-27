@@ -15,6 +15,16 @@ For long-running commands and external processes, keep progress observable and p
 Mannered prose substitutes metaphor and flourish for direct statement. Instead of "a parameter worth varying," the mannered writer produces "a dial worth turning." Instead of "this point still matters," they write "this point earns its keep." The phrases exist to display the writer, not to convey the idea, and readers can tell. That is why mannered prose irritates: it makes the reader work harder so the writer can perform. It is also imprecise. Metaphors drag in connotations the writer did not choose and cannot control. The fix is to say what you mean. When a literal phrase is available, use it.
 
 Do not file follow-up tickets, issues, or tasks for work you notice along the way. Each one is expensive: someone has to read, triage, and eventually close it. If a follow-up is genuinely essential to completing the task, ask me before filing it.
+{{- if stat (joinPath .chezmoi.homeDir "dev/home/.beads") }}
+
+Friction is the exception, because an agent reads it, not me. Friction is anything in your environment that cost a retry, a workaround, a long search or a correction from me, such as a confusing command, a missing check, wrong docs or a flaky test. Log each one when it happens, however small, with one command, then carry on with your task and leave the fix to the compound session:
+
+```sh
+bd -C ~/dev/home create "<what went wrong>" -l friction,area:<area>,machine:{{ .machineName }} -d "<what you were doing, what it cost, the repo path, and a fix if one is obvious>"
+```
+
+The area is the name of the repo whose environment caused it, and `home` for dotfiles, global instructions, skills and machine setup. Keep secrets and anything from Slate out of it.
+{{- end }}
 
 When interacting with Cloudflare, use the `cf` CLI unless the project has a Wrangler configuration file.
 {{- if eq .machineName "slate-pro" }}

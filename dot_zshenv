@@ -26,6 +26,7 @@ done
 unset libpq_bin
 
 export NO_MISTAKES_TELEMETRY=0
+export BD_DISABLE_METRICS=1
 
 # Browser commands start the shared Chrome Canary only when needed.
 # Each Claude Code session, or supervisor worker, gets its own axi bridge so its
