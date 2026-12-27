@@ -15,3 +15,8 @@ usage = "latest"
 uv = "latest"
 "npm:@withgraphite/graphite-cli" = "latest"
 "npm:newman" = "latest"
+{{- if eq .role "personal" }}
+# Personal machines share one beads database, and a new version can change its
+# format. Upgrade this on every machine together.
+"github:gastownhall/beads" = "1.4.2"
+{{- end }}

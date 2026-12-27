@@ -3,7 +3,7 @@ set -eu
 
 # mise config: {{ include "dot_config/mise/config.toml" | sha256sum }}
 {{- if eq .chezmoi.os "linux" }}
-# Linux tools: {{ include "dot_config/mise/conf.d/linux.toml" | sha256sum }}
+# Linux tools: {{ includeTemplate (joinPath .chezmoi.sourceDir "dot_config/mise/conf.d/linux.toml.tmpl") . | sha256sum }}
 {{- end }}
 
 {{ if ne .chezmoi.os "linux" -}}

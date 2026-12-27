@@ -34,7 +34,7 @@ The first `nvim` start installs the newest plugins and rewrites the lockfile, so
 
 Ansible owns the operating system, including Ubuntu packages and the account itself. Chezmoi owns the files in the home directory and never runs `apt` or `sudo`. Do not run chezmoi from Ansible. The shell setup and the tools here expect these packages: `zsh`, `zsh-autosuggestions`, `fzf`, `neovim`, `git`, `git-lfs`, `gh`, `jq`, `btop`, `ripgrep`, `fd-find`, `mosh`, `build-essential`, `librsvg2-bin`, `poppler-utils` and `postgresql-client`.
 
-mise installs the command-line tools that Homebrew provides on macOS, from `dot_config/mise/conf.d/linux.toml`. Its shims are on `PATH` through `~/.zshenv`, so scripts and remote commands find them. Ansible is not among them: the homelab repository pins it in a project `.venv` built with `uv`.
+mise installs the command-line tools that Homebrew provides on macOS, from `dot_config/mise/conf.d/linux.toml.tmpl`. Its shims are on `PATH` through `~/.zshenv`, so scripts and remote commands find them. Ansible is not among them: the homelab repository pins it in a project `.venv` built with `uv`.
 
 Not set up on Linux: the launchd agents (including the hourly Pi upgrade, so run `pi update` by hand), the shared Chrome Canary and its `chrome-devtools-axi` hook, and Ollama.
 
