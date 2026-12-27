@@ -78,6 +78,13 @@ if [[ $OSTYPE == darwin* && -n ${CLAUDECODE:-} ]]; then
   tsc() { taskpolicy -c utility tsc "$@" }
 fi
 
+# Agents write bash, but Claude Code runs their commands with `zsh -c`. There,
+# leave globs with no match as they are, and split and glob unquoted variables.
+# Scripts and interactive shells started from a Claude session stay plain zsh.
+if [[ -n ${CLAUDECODE:-} && -n ${ZSH_EXECUTION_STRING:-} ]]; then
+  setopt no_nomatch sh_word_split glob_subst
+fi
+
 # Rex draws kitty graphics images, including the Unicode placeholders Claude
 # Code's inline images use, but Claude Code does not recognize Rex as a
 # kitty-graphics terminal and refuses to draw. Rex sets TERM_PROGRAM=rex in its
