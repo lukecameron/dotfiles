@@ -85,6 +85,15 @@ if [[ -n ${CLAUDECODE:-} && -n ${ZSH_EXECUTION_STRING:-} ]]; then
   setopt no_nomatch sh_word_split glob_subst
 fi
 
+# One command an agent runs may hold at most 16,384 files open. Without this it
+# may hold 245,760, nearly all the file entries macOS has. On 29 December 2026 a
+# search of the whole disk outlived the agent that started it and most likely
+# used those entries up; the Mac stopped responding and restarted. The busiest
+# program seen that day held about 2,700. Child processes inherit the cap.
+if [[ $OSTYPE == darwin* && -n ${CLAUDECODE:-} ]]; then
+  ulimit -HSn 16384 2>/dev/null
+fi
+
 # Rex draws kitty graphics images, including the Unicode placeholders Claude
 # Code's inline images use, but Claude Code does not recognize Rex as a
 # kitty-graphics terminal and refuses to draw. Rex sets TERM_PROGRAM=rex in its
